@@ -1,0 +1,130 @@
+{{define "publicUpload"}}{{template "header" .}}
+
+
+<main style="margin-top: 2rem">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card bg-dark text-white">
+        <div class="card-body">
+          <h3 class="card-title text-center mb-4">上传文件</h3>
+{{ if ne .FileRequest.Notes "" }}
+          <div class="info-box">
+            <h6>说明</h6>
+            <p class="mb-0">{{.FileRequest.Notes}}</p>
+          </div>
+{{ end }}
+{{ if .FileRequest.HasRestrictions }}
+          <div class="info-box">
+            <h6>上传限制</h6>
+            <ul>
+    {{ if not (.FileRequest.IsUnlimitedTime) }}
+              <li>截止时间 <strong>
+                  <span id="expirydate">{{ .FileRequest.Expiry }}</span>
+                </strong>
+              </li>
+              <script>
+                insertFormattedDate({{.FileRequest.Expiry}}, "expirydate");
+              </script>
+   {{ end }}
+   {{ if or (not (.FileRequest.IsUnlimitedSize)) (lt .FileRequest.CombinedMaxSize 5000) }}
+              <li>单个文件上限 <strong>
+                  <span id="maxfilesize"></span>
+                </strong>
+              </li>
+              <script>
+                insertReadableSize({{.FileRequest.CombinedMaxSize}}, 1024 * 1024, "maxfilesize");
+              </script>
+   {{ end }}
+       {{ if not (.FileRequest.IsUnlimitedFiles) }}
+              <li>还可上传的文件数 <strong>{{ .FileRequest.FilesRemaining }}</strong>
+              </li>
+       {{ end }}
+            </ul>
+          </div>
+{{ end }}
+          <label for="fileInput" id="uploadBox" class="upload-box text-center w-100">
+            <p class="mb-2 fs-5">将文件拖到此处</p>
+            <p class="mb-0 opacity-75">也可以直接粘贴，或点击选择文件</p>
+            <input type="file" id="fileInput" class="d-none" multiple>
+          </label>
+          <div id="fileList" class="pu-file-list"></div>
+          <div class="text-center mt-4">
+            <button class="btn btn-upload-custom" disabled onClick="initUpload();" id="uploadbutton">
+		  上传文件
+	    </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+
+<!-- Error Modal -->
+<div class="modal fade" id="errorModal" tabindex="-1" aria-labelledby="errorModalLabel" aria-hidden="true">
+  <div class="modal-dialog gokapi-dialog">
+    <div class="modal-content gokapi-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="errorModalLabel">无法上传</h2>
+      </div>
+      <div class="modal-body">
+        <span id="span-modal-error"></span>
+      </div>
+      <div class="modal-footer">
+        <button type="button" data-bs-dismiss="modal" data-bs-target="#errorModal" class="btn btn-primary">继续</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- All Uploaded Modal -->
+<div class="modal fade" id="allUploadedModal" tabindex="-1" aria-labelledby="allUModalLabel" aria-hidden="true">
+  <div class="modal-dialog gokapi-dialog">
+    <div class="modal-content gokapi-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="allUModalLabel">上传成功</h2>
+      </div>
+      <div class="modal-body">
+        所有文件已上传，已无法继续添加文件。你可以关闭此页面。
+      </div>
+      <div class="modal-footer">
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script src="./custom/public_upload-zh-b3699603133c.js"></script>
+
+<script>
+
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+const filesMap = new Map();
+const errorModal = new bootstrap.Modal(document.getElementById('errorModal'));
+const uploadBox = document.getElementById('uploadBox');
+
+
+const CHUNK_SIZE = {{.ChunkSize}} * 1024 * 1024;
+const API_BASE = "./api/uploadrequest/chunk/";
+const RESERVE_URL = API_BASE + "reserve";
+const UNRESERVE_URL = API_BASE + "unreserve";
+const UPLOAD_URL = API_BASE + "add";
+const COMPLETE_URL = API_BASE + "complete";
+const FILE_REQUEST_ID = "{{ .FileRequest.Id }}";
+const API_KEY = "{{ .FileRequest.ApiKey }}";
+const MAX_FILE_SIZE = {{.FileRequest.CombinedMaxSize}} * 1024 * 1024;
+const IS_UNLIMITED_FILES = {{ .FileRequest.IsUnlimitedFiles }};
+const IS_UNLIMITED_TIME = {{ .FileRequest.IsUnlimitedTime }};
+var maxFilesRemaining = {{.FileRequest.FilesRemaining}};
+var isUploadInProgress = false;
+
+createUploadBox();
+setUnload();
+
+</script>
+
+{{ template "pagename" "PublicUpload"}}
+{{ template "customjs" .}}
+{{ template "footer"}}
+{{end}}

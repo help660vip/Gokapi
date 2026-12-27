@@ -17,6 +17,8 @@ RUN apk update && apk add --no-cache su-exec tini ca-certificates curl tzdata &&
 COPY dockerentry.sh /app/run.sh
 
 COPY --from=build_base /compile/gokapi /app/gokapi
+COPY templates/ /app/templates/
+COPY custom/ /app/custom/
 WORKDIR /app
 
 ENTRYPOINT ["/sbin/tini", "--"]

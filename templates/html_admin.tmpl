@@ -1,0 +1,348 @@
+{{ define "admin" }}{{ template "header" . }}
+ 
+      <div class="row">
+        <div class="col">
+		<div id="container" class="card" style="width: 80%">
+		  <div class="card-body">
+		    <h3 class="card-title">上传</h3>
+		    <br>
+		    <p class="card-text">
+		    
+			<form action="./uploadChunk" class="dropzone upload-box text-center w-100" id="uploaddropzone">
+				<div class="dz-message">
+{{ if .EndToEndEncryption }}
+				    <p id="uploadBoxTitle" class="mb-2 fs-5">请稍候</p>
+				    <p id="uploadBoxSubtitle" class="mb-0 opacity-75">正在加载端到端加密组件…</p>
+{{ else }}
+				    <p id="uploadBoxTitle" class="mb-2 fs-5">将文件拖到此处</p>
+				    <p id="uploadBoxSubtitle" class="mb-0 opacity-75">也可以直接粘贴，或点击选择文件</p>
+{{ end }}
+				</div>
+			</form>
+		
+		<div id="uploadstatus" class="container uploads-container">
+		</div>		
+		<p></p>
+		
+		<br>
+		<div class="container-md">
+		  <div class="row">
+			  <div class="form-group col">
+				<input class="form-check-input" type="checkbox" name="enableDownloadLimit" id="enableDownloadLimit" onchange="checkBoxChanged(this, 'allowedDownloads')" value="" aria-label="限制下载次数" checked>
+	     			<label class="control-label small" for="allowedDownloads">下载次数上限</label>
+				<div class="input-group mb-3">
+					<input type="number" class="form-control admin-input" value="1" name="allowedDownloads" id="allowedDownloads" min="1" style="text-align: right;" data-allow-regular-paste>
+	  				<span class="input-group-text">次</span>
+				</div>
+			 </div>
+  			 <div class="break"></div>
+	   		 <div class="form-group col">
+				<input class="form-check-input" type="checkbox" name="enableTimeLimit" id="enableTimeLimit" onchange="checkBoxChanged(this, 'expiryDays')" value="" aria-label="限制保存时间" checked>
+	     			<label class="control-label  small" for="expiryDays">有效期</label>
+				<div class="input-group mb-3">
+					<input type="number" class="form-control admin-input" value="14" name="expiryDays" id="expiryDays" min="1" max="100000" style="text-align: right;" data-allow-regular-paste>
+	  				<span class="input-group-text">天</span>
+				</div>
+			 </div>
+  			 <div class="break"></div>
+	    		 <div class="form-group col">
+				<input class="form-check-input" type="checkbox" name="enablePassword" id="enablePassword" onchange="checkBoxChanged(this, 'password')" value="" aria-label="启用下载密码">
+	     			<label class="control-label  small" for="password">下载密码</label>
+				<input class="form-control admin-input" value="" name="password" id="password" placeholder="无" disabled  data-allow-regular-paste>
+			  </div>
+<div id="errordiv" class="alert alert-danger" style="display:none">
+  <span id="errormessage" ></span>
+</div>
+		  </div>
+		</div>
+		<br><br>
+		<div class="table-responsive">
+			<table id="maintable" class="table table-dark">
+				<thead>
+					<tr>
+						<th scope="col" style="text-align: center;">文件名</th>
+						<th scope="col" style="text-align: center;">大小</th>
+						<th scope="col" style="text-align: center;">剩余次数</th>
+						<th scope="col" style="text-align: center;">到期时间</th>
+						<th scope="col" style="text-align: center;">下载次数</th>
+						<th scope="col" style="text-align: center;">文件 ID</th>
+						<th scope="col" style="text-align: center; min-width:13em;">操作</th>
+					</tr>
+				</thead>
+				<tbody id="downloadtable">
+{{ range .Items }}
+	{{ if not (or .IsPendingDeletion .IsFileRequest) }}	
+		{{ if  or (gt .ExpireAt $.TimeNow) (.UnlimitedTime) }}
+			{{ if or (gt .DownloadsRemaining 0) (.UnlimitedDownloads) }}
+					<tr id="row-{{ .Id }}">
+						<td id="cell-name-{{ .Id }}">{{ .Name }}</td>
+						<td data-order="{{ .SizeBytes }}">{{ .Size }}</td>
+				{{ if .UnlimitedDownloads }}
+						<td>不限</td>
+				{{ else }}
+						<td id="cell-downloadsRemaining-{{ .Id }}">{{ .DownloadsRemaining }}</td>
+				{{ end }}
+				{{ if .UnlimitedTime }}
+						<td>不限</td>
+				{{ else }}
+						<td><span id="cell-expireatstring-{{ .Id }}"></span></td>
+						 <script>insertFormattedDate({{ .ExpireAt }}, "cell-expireatstring-{{ .Id }}");</script>
+				{{ end }}
+						<td id="cell-downloads-{{ .Id }}">{{ .DownloadCount }}</td>
+						<td><a id="url-href-{{ .Id }}" target="_blank" href="{{ .UrlDownload }}">{{ .Id }}</a>{{ if .IsPasswordProtected }}  <i title="已设置下载密码" class="bi bi-key"></i>{{ end }}</td>
+						<td>
+						<div class="btn-toolbar" role="toolbar" >
+						  <div class="btn-group me-2" role="group">
+						     {{ template "admin_button_copyurl" (newAdminButtonContext . $.ActiveUser)}}
+						     {{ template "admin_button_share" (newAdminButtonContext . $.ActiveUser)}}
+						  </div>
+						  <div class="btn-group me-2" role="group">
+						     {{ template "admin_button_download" (newAdminButtonContext . $.ActiveUser) }}
+						     {{ template "admin_button_edit" (newAdminButtonContext . $.ActiveUser) }}
+						     {{ template "admin_button_delete" (newAdminButtonContext . $.ActiveUser) }}
+						 </div>
+						</div></td>
+					</tr>
+			{{ end }}
+		{{ end }}
+	{{ end }}
+{{ end }}
+				</tbody>
+			</table>
+		      </div>
+		  </div>
+		</div>
+	    </div>
+   	 </div>
+	
+	{{ template "admin_modal_edit" }}
+	
+
+	<div id="toastnotification" class="toastnotification" data-default="链接已复制到剪贴板">提示</div>
+	<div id="toastnotificationUndo" class="toastnotification">
+	  已删除文件 <span id="toastFilename"></span>
+  	   <span id="toastUndoButton" class="toast-undo" onclick="handleUndo(this)">撤销删除</span>
+	</div>
+	<div id="toastDeprecation" class="toastnotification toastdeprecation">
+	  服务器正在使用已弃用的功能，详情请查看系统日志。
+	</div>
+	<div id="qroverlay">
+	  <div id="qrcode"></div>
+	</div>
+
+	<script src="./custom/admin-zh-a39ad2f8241d.js"></script>
+	<script>
+	
+	initDropzone();
+        Object.assign(Dropzone.options.uploaddropzone, {
+            dictFileTooBig:"文件过大，请选择较小的文件。",
+            dictInvalidFileType:"不支持这种文件类型。",
+            dictResponseError:"上传失败，服务器返回了错误。",
+            dictCancelUpload:"取消上传",dictUploadCanceled:"已取消上传",
+            dictCancelUploadConfirmation:"确定取消上传吗？",dictRemoveFile:"移除文件",
+            dictMaxFilesExceeded:"文件数量已达上限"
+        });
+
+	Dropzone.options.uploaddropzone["maxFilesize"] = {{ .MaxFileSize }};
+	Dropzone.options.uploaddropzone["timeout"] = 1200000;
+	Dropzone.options.uploaddropzone["chunking"] = true;
+	Dropzone.options.uploaddropzone["chunkSize"] = {{ .ChunkSize }} * 1024 * 1024;
+	Dropzone.options.uploaddropzone["parallelUploads"] = 1;
+	Dropzone.options.uploaddropzone["parallelChunkUploads"] = {{.MaxParallelUploads}};
+	Dropzone.options.uploaddropzone["forceChunking"] = true;
+	Dropzone.options.uploaddropzone["retryChunksLimit"] = 3;
+	Dropzone.options.uploaddropzone["retryChunks"] = true;
+	Dropzone.options.uploaddropzone["previewsContainer"] = false;
+	
+	$(document).ready(function () {
+	
+	    $('#maintable').DataTable({
+	    "responsive": true,
+	    "order": [], // disables initial sorting
+	    "columnDefs": [ {
+		"targets": 6,
+		"orderable": false
+		} ],
+	    "paging": false,
+	    "language": {
+	      "info": "共 _TOTAL_ 个文件",
+	      "emptyTable": "还没有上传文件",
+              "search": "搜索",
+              "searchPlaceholder": "搜索文件",
+              "zeroRecords": "没有找到匹配的文件",
+              "loadingRecords": "正在加载…",
+              "processing": "正在处理…",
+              "infoFiltered": "（从 _MAX_ 个文件中筛选）",
+              "aria": {"sortAscending":"按升序排列","sortDescending":"按降序排列","orderable":"点击排序","orderableReverse":"反向排序","orderableRemove":"取消排序"},
+	      "infoEmpty": "",
+	    }
+	    });
+	});
+	
+	registerChangeHandler();
+		
+	var canReplaceOwnFiles = {{.ActiveUser.HasPermissionReplace}};
+	setUploadDefaults();
+	
+{{ if .ShowDeprecationNotice }}
+	showDeprecationNotice();
+{{ end }}
+	
+	</script>
+        <script src="./js/min/uuid.min.js"></script>
+
+{{ if .EndToEndEncryption }}
+        <script src="./js/min/wasm_exec.min.js"></script>
+	<script src="./custom/end2end_admin-zh-245c975dafcf.js"></script>
+	<script>
+	{{ if .IncludeFilename }} 
+		const IncludeFilename = true;
+	{{ else }}
+		const IncludeFilename = false;
+	{{ end }}
+		isE2EEnabled = true;
+	
+		Blob.prototype.arrayBuffer ??= function() {
+		    return new Response(this).arrayBuffer()
+		}
+		
+		checkIfE2EKeyIsSet();
+	</script>
+{{ end }}
+        
+        
+{{ template "pagename" "FileRequest"}}
+{{ template "customjs" .}}
+
+
+{{ template "footer" true}}
+{{ end }}
+
+
+
+{{ define "admin_button_download" }}
+			<button
+			    type="button"
+			    title="下载"
+			    class="btn btn-outline-light btn-sm {{if .CurrentFile.RequiresClientSideDecryption}}disabled{{end}}"
+			    onclick="downloadFileWithPresign('{{.CurrentFile.Id }}');">
+		   	    <i class="bi bi-download"></i>
+			</button>
+
+{{ end }}
+
+{{ define "admin_button_edit" }}
+			<button
+			    type="button"
+			    title="编辑"
+			    {{ if and (ne .ActiveUser.Id .CurrentFile.UploaderId) (not .ActiveUser.HasPermissionEditOtherUploads) }}
+			    	disabled
+			    {{ end }}
+			    class="btn btn-outline-light btn-sm"
+			    onclick="showEditModal('{{.CurrentFile.Name }}',
+			    	'{{.CurrentFile.Id}}', {{.CurrentFile.DownloadsRemaining }},
+			    	 {{.CurrentFile.ExpireAt }}, {{.CurrentFile.IsPasswordProtected}},
+			    	 {{.CurrentFile.UnlimitedDownloads }}, {{.CurrentFile.UnlimitedTime}},
+			    	 {{.CurrentFile.IsEndToEndEncrypted}},
+			    	 {{ or (and (eq .ActiveUser.Id .CurrentFile.UploaderId) (.ActiveUser.HasPermissionReplace))
+			    	 	(.ActiveUser.HasPermissionReplaceOtherUploads) }});">
+		   	    <i class="bi bi-pencil"></i>
+			</button>
+
+{{ end }}
+
+
+{{ define "admin_button_delete" }}
+			<button id="button-delete-{{ .CurrentFile.Id}}"
+			   type="button"
+			   title="删除"
+			    {{ if and (ne .ActiveUser.Id .CurrentFile.UploaderId) (not .ActiveUser.HasPermissionDeleteOtherUploads) }}
+			    	disabled
+			    {{ end }}
+			   class="btn btn-outline-danger btn-sm"
+			   onclick="deleteFile('{{ .CurrentFile.Id }}')">
+			   <i class="bi bi-trash3"></i>
+			</button>
+{{ end }}
+
+{{ define "admin_button_copyurl" }}
+		    <button id="url-button-{{ .CurrentFile.Id }}" type="button" onclick="showToast(1000)"
+		    	data-clipboard-text="{{ .CurrentFile.UrlDownload }}" class="copyurl btn btn-outline-light btn-sm" title="复制下载链接"><i class="bi bi-copy"></i> 链接</button>
+		    <button type="button" class="btn btn-outline-light btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+		    </button>
+			<ul class="dropdown-menu dropdown-menu-end" data-bs-theme="dark" >
+	{{ if ne .CurrentFile.UrlHotlink "" }}
+			    <li style="cursor: pointer;"><a class="dropdown-item copyurl" title="复制直链" onclick="showToast(1000)"
+			    	data-clipboard-text="{{ .CurrentFile.UrlHotlink }}"><i class="bi bi-copy"></i> 直链</a></li>
+		{{ else }}
+			    <li><a class="dropdown-item disabled">直链不可用</a></li>
+	{{ end }}
+			</ul>
+{{ end }}
+
+{{ define "admin_button_share" }}
+		    <button type="button" class="btn btn-outline-light btn-sm" title="分享" onclick="shareUrl(event, '{{ .CurrentFile.Id }}',
+		       '{{ .CurrentFile.UrlDownload }}')">
+		       <!-- For some reason bi-share does not always show up, using the svg fixes it -->
+		       	<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi" viewBox="0 0 16 16">
+ 				 <path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/>
+			</svg>
+</button>
+		    <button type="button" id="shareDropdown-{{ .CurrentFile.Id }}" class="btn btn-outline-light btn-sm dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+		    </button>
+			<ul class="dropdown-menu dropdown-menu-end" data-bs-theme="dark" >
+			    <li style="cursor: pointer;"><a class="dropdown-item" id="qrcode-{{ .CurrentFile.Id }}" title="查看二维码" onclick="showQrCode('{{ .CurrentFile.UrlDownload }}');"><i class="bi bi-qr-code"></i> 二维码</a></li>
+			    <li style="cursor: pointer;"><a class="dropdown-item" id="email-{{ .CurrentFile.Id }}" href="mailto:?body={{ .CurrentFile.UrlDownload | urlquery}}"
+			       target="_blank" title="通过邮件分享"><i class="bi bi-envelope"></i> 邮件</a></li>
+			</ul>
+{{ end }}
+
+{{ define "admin_modal_edit" }}
+
+	<div class="modal fade" id="modaledit" tabindex="-1" aria-labelledby="m_filenamelabel" aria-hidden="true">
+	  <div class="modal-dialog  modal-lg gokapi-dialog">
+	    <div class="modal-content gokapi-dialog">
+	      <div class="modal-header">
+		<h1 class="modal-title fs-5" id="m_filenamelabel">文件名</h1>
+	      </div>
+	      <div class="modal-body">
+		<div class="input-group mb-3">
+		  <div class="input-group-text">
+      			<input type="checkbox" id="mc_download"  checked aria-label="限制下载次数" title="限制下载次数"  data-toggle-target="mi_edit_down" onchange="handleEditCheckboxChange(this)">
+   		 </div>
+		  <span class="input-group-text" id="edit_down">下载次数上限</span>
+		  <input type="number" min="1" id="mi_edit_down" class="form-control" aria-label="剩余下载次数" aria-describedby="edit_down" data-allow-regular-paste>
+		</div>
+		<div class="input-group mb-3">
+		  <div class="input-group-text">
+      			<input id="mc_expiry" type="checkbox" checked aria-label="设置到期时间" title="设置到期时间"  data-toggle-target="mi_edit_expiry" data-timestamp="" onchange="handleEditCheckboxChange(this)" >
+   		 </div>
+		  <span class="input-group-text" id="edit_expdate">有效期</span>
+		  <input type="text" id="mi_edit_expiry" class="form-control" aria-label="有效期" aria-describedby="edit_expdate"  data-allow-regular-paste>
+		</div>
+		<div class="input-group mb-3">
+		  <div class="input-group-text">
+      			<input type="checkbox" id="mc_password" aria-label="需要下载密码" title="需要下载密码" data-toggle-target="mi_edit_pw" onchange="handleEditCheckboxChange(this)">
+   		 </div>
+		  <span class="input-group-text" id="edit_pw">下载密码</span>
+		  <input type="text" id="mi_edit_pw" class="form-control" aria-label="下载密码" disabled onclick="selectTextForPw(this)" aria-describedby="edit_pw"  data-allow-regular-paste>
+		</div>
+		
+	      <div class="input-group mb-3" id="replaceGroup">
+		  <div class="input-group-text">
+		    <input type="checkbox" id="mc_replace" aria-label="替换文件内容" title="替换文件内容" data-toggle-target="mi_edit_replace" onchange="handleEditCheckboxChange(this)">
+		  </div>
+		  <span class="input-group-text" id="edit_replace">替换内容</span>
+		  <select id="mi_edit_replace" class="form-select" aria-label="替换文件内容" disabled>
+		  </select>
+		</div>
+	      </div>
+	      <div class="modal-footer">
+		<button type="button" class="btn btn-outline-light"  aria-label="关闭" data-bs-dismiss="modal">关闭</button>
+		<button type="button" class="btn btn-primary" data-fileid="" id="mb_save" onclick="editFile();">保存更改</button>
+	      </div>
+	    </div>
+	  </div>
+	</div>
+
+{{ end }}

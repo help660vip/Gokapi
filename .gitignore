@@ -1,5 +1,7 @@
 config/
 data/
+gokapi-config/
+gokapi-data/
 .idea/
 Gokapi
 build/*.zip

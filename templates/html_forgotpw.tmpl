@@ -1,0 +1,18 @@
+{{define "forgotpw"}}{{ template "header" . }} 
+      <div class="row">
+        <div class="col">
+		<div id="container" class="card" style="width: 35em">
+		  <div class="card-body">
+		    <h3 class="card-title">忘记密码</h3>
+		    <br>
+		    <p class="card-text">
+			普通用户请联系管理员重置登录密码。<br><br>超级管理员需要在服务器上使用 <code class="text-nowrap">--reconfigure</code> 参数启动 Gokapi，然后在身份验证设置中更改密码。
+		    </p><br>
+		  </div>
+		</div>
+	    </div>
+   	 </div>
+{{ template "pagename" "ForgotPw"}}
+{{ template "customjs" .}}
+{{ template "footer" }}
+{{end}}

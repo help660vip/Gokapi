@@ -1,0 +1,74 @@
+{{define "changepw"}}{{ template "header" . }} 
+      <div class="row">
+        <div class="col">
+		<div id="container" class="card" style="width: 25em">
+		  <div class="card-body">
+		    <h2 class="card-title">修改密码</h2>
+		    <br>
+		    <p class="card-text"> 管理员要求你更新登录密码。<br>请输入新密码并再次确认。<br><br>
+			<form method="post" action="./changePassword" id="form" name="form" onSubmit="return submitForm()">
+			    <div class="mb-3">
+				<input type="password" class="form-control mx-auto" style="max-width: 300px;" 
+				       required minlength="{{.MinPasswordLength}}" placeholder="新密码" 
+				       id="newpw" name="newpw" autocomplete="new-password">
+			    </div>
+
+			    <div class="mb-3">
+				<input type="password" class="form-control mx-auto" style="max-width: 300px;" 
+				       required minlength="{{.MinPasswordLength}}" placeholder="再次输入新密码" 
+				       id="newpw_c" name="newpw_c" onchange="checkSame()" autocomplete="new-password">
+			    </div>
+				<input type="hidden" id="csrf-token" name="csrf-token" value="{{.CsrfToken}}">
+
+{{ if ne .ErrorMessage "" }}
+			    <p id="errormessage" class="text-danger" style="margin-top:1em">{{ if eq .ErrorMessage "Password is too short" }}密码太短，至少需要 {{.MinPasswordLength}} 个字符。{{ else if eq .ErrorMessage "New password has to be different from the old password" }}新密码不能与原密码相同。{{ else }}表单无效，请刷新后重试。{{ end }}</p>
+{{ end }}
+
+			    <div id="pwnotsame" class="text-warning" style="display: none; margin-top:1em">
+				两次输入的密码不一致
+			    </div>
+
+			    <div class="mt-4">
+				<button type="submit" id="submitbutton" class="btn btn-primary w-100 mx-auto" style="max-width: 300px;">
+				    修改密码
+				</button>
+			    </div>
+			</form>
+			<br>
+		  </div>
+		</div>
+	    </div>
+   	 </div>
+<script>
+
+function isSamePw() {
+    let pw1 = document.getElementById("newpw").value;
+    let pw2 = document.getElementById("newpw_c").value;
+    return pw1 === pw2;
+}
+
+function checkSame() {
+    if (!isSamePw()) {
+        document.getElementById("pwnotsame").style.display = "block";
+    } else {
+        document.getElementById("pwnotsame").style.display = "none";
+    }
+    let serverErr = document.getElementById("errormessage");
+    if (serverErr!= null) {
+    	serverErr.style.display = "none";
+    }
+}
+
+function submitForm() {
+    if (!isSamePw()) {
+        return false;
+    }
+    document.getElementById("submitbutton").disabled = true;
+    return true;
+}
+
+</script>
+{{ template "pagename" "ChangePw"}}
+{{ template "customjs" .}}
+{{ template "footer" }}
+{{end}}

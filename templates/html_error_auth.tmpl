@@ -1,0 +1,18 @@
+{{define "error_auth"}}{{template "header" .}}
+ 
+      <div class="row">
+        <div class="col">
+		<div class="card" style="width: 18rem;">
+		  <div class="card-body">
+		    <h2 class="card-title">账号未获授权</h2>
+		    <br>
+		    <p class="card-text">OAuth 登录成功，但该账号没有使用 Gokapi 的权限。</p><br><br>
+		    <a href="./login?consent=true" class="card-link">换个账号登录</a>
+		  </div>
+		</div>
+	    </div>
+    </div>
+{{ template "pagename" "LoginError"}}
+{{ template "customjs" .}}
+{{template "footer"}}    
+{{end}}

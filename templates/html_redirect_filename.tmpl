@@ -1,0 +1,33 @@
+{{define "redirect_filename"}}<!doctype html>
+<html lang="zh-CN"><head>
+
+       {{ if .PasswordRequired }}
+          <title>{{.PublicName}}· 需要下载密码</title>
+	  <meta name="title" content="{{.PublicName}}">
+    	  <meta name="description" content="需要下载密码">
+    	  
+    	  <meta property="og:title" content="{{.PublicName}}"/>
+  	  <meta property="og:description" content="需要下载密码"/>
+       {{ else }}
+          <title>{{.PublicName}}: {{.Name}}</title>
+	  <meta name="title" content="{{.PublicName}}: {{.Name}}">
+    	  <meta name="description" content="{{.Size}}">
+    	  
+    	  <meta property="og:title" content="{{.Name}}"/>
+  	  <meta property="og:description" content="{{.Size}}"/>
+       {{end }}
+          <meta property="og:url" content="{{.BaseUrl}}"/>
+          <meta name="robots" content="noindex, nofollow">
+
+</head>
+
+<!-- If you are not being redirected, click <a id="redirect" href="./../../{{.RedirectUrl}}?id={{.FileId}}">here</a> -->
+
+
+<script>
+let hash = window.location.hash.substr(1);
+window.location.replace("./../../{{.RedirectUrl}}?id={{.FileId}}#"+hash);
+</script>
+
+</html>
+{{end}}

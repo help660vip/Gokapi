@@ -1,0 +1,7 @@
+.git
+.env
+*.secret
+gokapi-config
+gokapi-data
+/config
+/data

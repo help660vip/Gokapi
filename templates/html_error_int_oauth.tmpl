@@ -1,0 +1,30 @@
+{{define "error_int_oauth"}}{{template "header" .}}
+
+      <div class="row">
+        <div class="col">
+{{ if eq .ErrorProvidedName "access_denied"}}
+		<div class="card" style="width: 18rem;">
+		  <div class="card-body">
+		    <h2 class="card-title">访问被拒绝</h2>
+		    <br>
+		    <p class="card-text">用户或身份验证服务拒绝了本次请求。</p><br>
+{{ else }}
+		<div class="card" style="width: 65%;">
+		  <div class="card-body">
+		    <h2 class="card-title">OIDC 服务出错 {{.ErrorProvidedName}}</h2>
+		    <br>
+		    <p class="card-text"><b>OAuth 登录失败，错误信息如下</b></p>
+{{ if .ErrorProvidedMessage }}
+		 <p class="text-monospace">{{ .ErrorProvidedMessage }}</blockquote></p>
+{{ end}}
+		 <p class="text-monospace">{{ .ErrorGenericMessage }}</blockquote></p><br>
+{{ end }}
+		    <a href="./login?consent=true" class="card-link">重试</a>
+		  </div>
+		</div>
+	    </div>
+    </div>
+{{ template "pagename" "LoginErrorOauth"}}
+{{ template "customjs" .}}
+{{template "footer"}}
+{{end}}

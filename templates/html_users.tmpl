@@ -1,0 +1,261 @@
+{{ define "users" }}
+{{ template "header" . }}
+<div class="row">
+    <div class="col">
+        <div id="container" class="card" style="width: 80%">
+    <div class="card-body">
+		<div class="container">
+		  <div class="row mb-4">
+		    <div class="col">
+		    </div>
+		    <div class="col text-center">
+		      <h3 class="card-title mb-0">用户管理</h3>
+		    </div>
+		    <div class="col text-end">
+		      <button id="add-user-btn" title="创建用户" aria-label="创建用户" class="btn btn-outline-light" onclick="showAddUserModal()">
+                    <i class="bi bi-plus-circle-fill"></i>
+                </button>
+		    </div>
+		  </div>
+		</div>
+                {{ if .IsInternalAuth }}
+                <details class="zh-help text-start mb-3" id="password-help">
+                  <summary>如何修改登录密码？</summary>
+                  <p class="mt-2 mb-1">钥匙按钮用于重置其他用户的密码，无法修改自己的密码。普通用户请联系管理员。</p>
+                  {{ if .ActiveUser.IsSuperAdmin }}
+                  <p class="mb-0">超级管理员需要在服务器上使用 <code>--reconfigure</code> 参数启动 Gokapi，在身份验证设置中修改登录密码。请勿将配置页面开放到公网。</p>
+                  {{ end }}
+                </details>
+                {{ end }}
+                <div class="table-responsive">
+                    <table class="table table-dark">
+                        <thead>
+                            <tr>
+                                <th scope="col">用户</th>
+                                <th scope="col">用户组</th>
+            			<th scope="col">最近在线</th>
+            			<th scope="col">上传文件数</th>
+            			<th scope="col">权限
+                                    <button type="button"
+                                        class="btn btn-sm btn-link text-white-50 p-0 ms-1 align-baseline"
+                                        id="permLegendBtn"
+                                        data-bs-toggle="popover"
+                                        data-bs-placement="top"
+                                        data-bs-html="true"
+                                        data-bs-trigger="focus"
+                                        data-bs-content='
+                                            <table class="table table-sm table-dark mb-0" style="font-size:0.85em">
+                                              <tbody>
+                                                <tr><td><i class="bi bi-box-arrow-in-down"></i></td><td>创建收集任务</td></tr>
+                                                <tr><td><i class="bi bi-recycle"></i></td><td>替换自己的文件</td></tr>
+                                                <tr><td><i class="bi bi-eye"></i></td><td>查看他人的文件列表</td></tr>
+                                                <tr><td><i class="bi bi-pencil"></i></td><td>编辑他人的文件</td></tr>
+                                                <tr><td><i class="bi bi-trash3"></i></td><td>删除他人的文件</td></tr>
+                                                <tr><td><i class="bi bi-arrow-left-right"></i></td><td>替换他人的文件</td></tr>
+                                                <tr><td><i class="bi bi-card-list"></i></td><td>管理系统日志</td></tr>
+                                                <tr><td><i class="bi bi-people"></i></td><td>管理用户</td></tr>
+                                                <tr><td><i class="bi bi-sliders2"></i></td><td>管理全部 API 密钥</td></tr>
+                                              </tbody>
+                                            </table>'
+                                        title="权限说明"
+                                        tabindex="0"
+                                        aria-label="查看权限说明">
+                                        <i class="bi bi-question-circle"></i>
+                                    </button>
+                                </th>
+                                <th scope="col">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usertable">
+{{ range .Users }}
+                            <tr id="row-{{ .User.Id }}">
+                                <td>{{ .User.Name }}</td>
+                                <td  id="userlevel_{{ .User.Id }}">{{ if .User.IsSuperAdmin }}超级管理员{{ else if .User.IsAdmin }}管理员{{ else }}普通用户{{ end }}</td>
+            			<td><span id="cell-lastonline-{{ .User.Id }}"></span></td>
+				   <script>insertLastOnlineDate({{ .User.LastOnline }}, "cell-lastonline-{{ .User.Id }}");</script>
+                                <td>{{ .UploadCount }}</td>
+            			<td class="prevent-select">
+            			
+            			
+		<i id="perm_guest_upload_{{ .User.Id }}" class="bi bi-box-arrow-in-down {{if not .User.HasPermissionCreateFileRequests}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionCreateFileRequests) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="创建收集任务" onclick='changeUserPermission("{{ .User.Id }}","PERM_GUEST_UPLOAD", "perm_guest_upload_{{ .User.Id }}");'></i>
+            			
+		<i id="perm_replace_{{ .User.Id }}" class="bi bi-recycle {{if not .User.HasPermissionReplace}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionReplace) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="替换自己的文件" onclick='changeUserPermission("{{ .User.Id }}","PERM_REPLACE", "perm_replace_{{ .User.Id }}");'></i>
+		
+		<i id="perm_list_{{ .User.Id }}" class="bi bi-eye {{if not .User.HasPermissionListOtherUploads}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionListOtherUploads) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="查看他人的文件列表" onclick='changeUserPermission("{{ .User.Id }}","PERM_LIST", "perm_list_{{ .User.Id }}");'></i>
+		
+		<i id="perm_edit_{{ .User.Id }}" class="bi bi-pencil {{if not .User.HasPermissionEditOtherUploads}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionEditOtherUploads) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="编辑他人的文件" onclick='changeUserPermission("{{ .User.Id }}","PERM_EDIT", "perm_edit_{{ .User.Id }}");'></i>
+		
+		<i id="perm_delete_{{ .User.Id }}" class="bi bi-trash3 {{if not .User.HasPermissionDeleteOtherUploads}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionDeleteOtherUploads) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="删除他人的文件" onclick='changeUserPermission("{{ .User.Id }}","PERM_DELETE", "perm_delete_{{ .User.Id }}");'></i>
+		
+		<i id="perm_replace_other_{{ .User.Id }}" class="bi bi-arrow-left-right {{if not .User.HasPermissionReplaceOtherUploads}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionReplaceOtherUploads) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="替换他人的文件" onclick='changeUserPermission("{{ .User.Id }}","PERM_REPLACE_OTHER", "perm_replace_other_{{ .User.Id }}");'></i>
+		
+		<i id="perm_logs_{{ .User.Id }}" class="bi bi-card-list {{if not .User.HasPermissionManageLogs}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionManageLogs) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="管理系统日志" onclick='changeUserPermission("{{ .User.Id }}","PERM_LOGS", "perm_logs_{{ .User.Id }}");'></i>
+
+		<i id="perm_users_{{ .User.Id }}" class="bi bi-people {{if not .User.HasPermissionManageUsers}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionManageUsers) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="管理用户" onclick='changeUserPermission("{{ .User.Id }}","PERM_USERS", "perm_users_{{ .User.Id }}");'></i>
+
+		<i id="perm_api_{{ .User.Id }}" class="bi bi-sliders2 {{if not .User.HasPermissionManageApi}}perm-notgranted{{else}}perm-granted{{end}} {{if or (not $.ActiveUser.HasPermissionManageApi) (or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id))}}perm-nochange{{end}}" title="管理全部 API 密钥" onclick='changeUserPermission("{{ .User.Id }}","PERM_API", "perm_api_{{ .User.Id }}");'></i>
+		
+		
+            			</td>
+                                <td>
+			        <div class="btn-group" role="group">
+                                {{if $.IsInternalAuth}}
+                                <button id="pwchange-{{ .User.Id }}" type="button" class="btn btn-outline-light btn-sm" {{if or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id)}}disabled{{end}} onclick="showResetPwModal('{{ .User.Id }}', '{{ .User.Name }}')" title="重置密码"><i class="bi bi-key-fill"></i></button>
+                                {{end}}
+                                
+                                {{if not .User.IsAdmin}}
+		                        <button id="changeRank_{{ .User.Id }}" type="button" onclick="changeRank({{ .User.Id }}, 'ADMIN', 'changeRank_{{ .User.Id }}')" title="提升为管理员" {{ if or (eq .User.Id $.ActiveUser.Id) (not $.ActiveUser.IsAdmin)}}disabled{{end}} class="btn btn-outline-light btn-sm">
+		                        	<i class="bi bi-chevron-double-up"></i></button>
+                                {{ else }}
+                       			 <button id="changeRank_{{ .User.Id }}" type="button" onclick="changeRank({{ .User.Id }}, 'USER', 'changeRank_{{ .User.Id }}')" {{if or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id)}}disabled{{end}} title="降为普通用户" class="btn btn-outline-light btn-sm">
+		                        	<i class="bi bi-chevron-double-down"></i></button>                                
+                                {{ end }}
+                                
+                                
+                                <button id="delete-{{ .User.Id }}" type="button" class="btn btn-outline-danger btn-sm" {{if or (.User.IsSuperAdmin) (eq .User.Id $.ActiveUser.Id)}}disabled{{end}} onclick="showDeleteUserModal('{{ .User.Id }}', '{{ .User.Name }}')" title="删除"><i class="bi bi-trash3"></i></button>
+                                </div></td>
+                            </tr>
+{{ end }}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+	<div id="toastnotification" class="toastnotification" data-default="未知通知">提示</div>
+	
+	<!-- Modal for deletion confirmation -->
+	<div class="modal" tabindex="-1" id="deleteModal">
+	  <div class="modal-dialog gokapi-dialog">
+	    <div class="modal-content gokapi-dialog">
+	      <div class="modal-header">
+		<h5 class="modal-title">删除用户</h5>
+	      </div>
+	      <div class="modal-body">
+		<p>确定删除用户 <span id="deleteModalBody" class="fw-bold"></span>？此操作无法撤销。</p>
+		<div class="form-check form-check-inline">
+		  <input class="form-check-input" type="checkbox"  id="checkboxDelete" value="">
+		  <label class="form-check-label" for="checkboxDelete">
+		    永久删除该用户上传的所有文件。
+		  </label>
+		</div>
+		</div>
+	      <div class="modal-footer">
+		<button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">取消</button>
+		<button type="button" id="buttonDelete" class="btn btn-danger">删除用户</button>
+	      </div>
+	    </div>
+	  </div>
+	</div>
+	
+	
+	
+	<!-- Bootstrap Modal for Adding a New User -->
+	<div class="modal fade" id="newUserModal" tabindex="-1" aria-labelledby="newUserModalLabel" aria-hidden="true">
+	  <div class="modal-dialog gokapi-dialog">
+	    <div class="modal-content gokapi-dialog">
+	      <div class="modal-header">
+		<h5 class="modal-title" id="newUserModalLabel">创建用户</h5>
+	      </div>
+	      <div class="modal-body">
+		<form id="newUserForm">
+		  <div class="mb-3">
+		  <div class="text-start">
+		    <label for="e_userName" class="form-label">用户名</label>
+		    </div>
+		    <input type="text" class="form-control" id="e_userName" minlength="2" placeholder="输入用户名" required>
+	         </div>
+		</form>
+	      <div class="modal-footer">
+		<button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">取消</button>
+		<button type="submit" form="newUserForm" onclick="addNewUser();" id="mb_addUser" class="btn btn-primary">添加用户</button>
+	      </div>
+	    </div>
+	  </div>
+	  </div>
+	  </div>
+	
+	
+	<!-- Modal for Reset Password -->
+	<div class="modal  fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
+	  <div class="modal-dialog gokapi-dialog text-start">
+	    <div class="modal-content gokapi-dialog">
+	      <!-- Modal Header -->
+	      <div class="modal-header">
+		<h5 class="modal-title" id="resetPasswordModalLabel">重置密码</h5>
+	      </div>
+
+	      <!-- Modal Body -->
+	      <div class="modal-body">
+		
+		<div id="formentryReset">
+		<p>请选择如何重置以下用户的密码 <span  class="fw-bold" id="l_userpwreset"></span></p>
+
+		<!-- Option 1: Force user to set a new password on next login -->
+		<div class="form-check mb-3">
+		  <input 
+		    type="radio" 
+		    id="forceNewPassword" 
+		    name="resetOption" 
+		    class="form-check-input" 
+		    value="forceNew" 
+		    checked>
+		  <label for="forceNewPassword" class="form-check-label">
+		    要求用户下次登录时设置新密码
+		  </label>
+		</div>
+
+		<!-- Option 2: Generate and display a random password -->
+		<div class="form-check mb-3">
+		  <input 
+		    type="radio" 
+		    id="generateRandomPassword" 
+		    name="resetOption" 
+		    class="form-check-input" 
+		    value="generateRandom">
+		  <label for="generateRandomPassword" class="form-check-label">
+		    生成随机密码，并要求用户下次登录时更改密码
+		  </label>
+		</div>
+		
+		
+		</div>
+
+		 <!-- Display Random Password (Inline) -->
+		<div id="randomPasswordContainer" class="mt-3" style="display: none;">
+		  <label class="form-label">
+		    新密码 
+		    <span class="highlighted-password" id="l_returnedPw"></span> <button type="button" id="copypwclip" title="复制密码" class="copyurl btn btn-outline-light btn-sm"><i class="bi bi-copy"></i></button>
+		  </label>
+		</div>
+	      </div>
+	      <!-- Modal Footer -->
+	      <div class="modal-footer">
+		<button type="button" id="cancelPasswordButton"class="btn btn-outline-light" data-bs-dismiss="modal">取消</button>
+		<button type="button" id="resetPasswordButton" class="btn btn-primary">确认</button>
+		<button type="button" style="display:none" id="closeModalResetPw" class="btn btn-primary" data-bs-dismiss="modal" >确定</button>
+	      </div>
+	    </div>
+	  </div>
+	  </div>
+
+
+    </div>
+</div>
+
+<script src="./custom/admin-zh-a39ad2f8241d.js"></script>
+<script>
+	var isInternalAuth = {{.IsInternalAuth}};
+	var isAdmin = {{.ActiveUser.IsAdmin}};
+	var userPermissions = {{.ActiveUser.Permissions}};
+
+	(function () {
+		var el = document.getElementById('permLegendBtn');
+		if (el) {
+			new bootstrap.Popover(el, { sanitize: false });
+		}
+	})();
+</script>
+{{ template "pagename" "OverviewUsers"}}
+{{ template "customjs" .}}
+{{ template "footer" true }}
+{{ end }}

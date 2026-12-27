@@ -1,0 +1,129 @@
+{{define "e2esetup"}}{{template "header" .}}
+
+ 
+	<script src="./custom/end2end_admin-zh-245c975dafcf.js"></script>
+	<script src="./js/min/streamsaver.min.js"></script>
+	<script src="./js/min/wasm_exec.min.js"></script>
+	<script src="./custom/admin-zh-a39ad2f8241d.js"></script>
+	<script>
+		document.title = "Gokapi · 设置端到端加密";
+	</script>
+	
+{{ if not .HasBeenSetup }}	
+      <div class="row">
+        <div class="col">
+		<div class="card" style="width: 50%;">
+		  <div class="card-body">
+		    <h2 class="card-title">设置端到端加密</h2>
+		    <br><br>
+		    <p class="card-text">你的解密密码<br>
+			<b><kbd id="decryptionpw">正在生成…</kbd></b> <button type="button" id="downpw" class="btn btn-outline-light btn-sm" disabled><i class="bi bi-download"></i></button></p>
+			<div id="errordiv" style="display:none">
+				<span id="errormessage" style="color:red"></span>
+				<br>
+				<br>
+			</div>
+		    <b>这个密码只会显示一次，请妥善保存。清除浏览器数据或更换设备后，你需要用它来解密和分享文件。</b>
+		    <br><br>如需重置解密密码，请重新运行 Gokapi 配置向导。
+		    <br><br><button type="button" id="genbutton" class="btn btn-light" disabled onclick="window.location='./admin';">继续</button>
+		    </div>
+		  </div>
+		</div>
+	    </div>
+	    
+    
+    <script>
+	function downloadKey(key) {
+	    const uInt8 = new TextEncoder().encode(key)
+
+	    const fileStream = streamSaver.createWriteStream('GokapiE2E.txt', {
+		size: uInt8.byteLength
+	    })
+
+	    const writer = fileStream.getWriter()
+	    writer.write(uInt8)
+	    writer.close()
+
+	}
+	
+	function newKey() {
+	    localStorage.removeItem("e2ekey");
+	    let key;
+	    try {
+		key = GokapiE2EGetNewCipher(true);
+		if (key instanceof Error) {
+		    throw (key);
+		}
+		document.getElementById("decryptionpw").innerText = key;
+		let data = GokapiE2EInfoEncrypt();
+		if (data instanceof Error) {
+		    throw (data);
+		}
+		storeE2EInfo(data);
+	    } catch (err) {
+		displayError(err);
+		return;
+
+	    }
+	    localStorage.setItem("e2ekey", key);
+	    document.getElementById("downpw").onclick = function() {
+		downloadKey(key);
+	    }
+	    document.getElementById("downpw").disabled = false;
+	    document.getElementById("genbutton").disabled = false;
+	}
+
+	loadWasm(newKey);
+	
+    </script>
+    
+{{ else }}	    
+      <div class="row">
+        <div class="col">
+		<div class="card" style="width: 50%;">
+		  <div class="card-body">
+		    <h2 class="card-title">设置端到端加密</h2>
+		    <br><br>
+		    <p class="card-text">已启用端到端加密，但此设备上没有密钥。请在下方输入解密密码。如果忘记密码，请重新运行 Gokapi 配置向导来重置。</p>
+		      <div class="mb-3"><br>
+    			<input type="password" class="form-control" id="password" name="password">
+			<div id="errordiv" style="display:none">
+				<br>
+				<span id="errormessage" style="color:red"></span>
+				<br>
+			</div>
+		    <br><br><button type="button"  id="enterpwbutton" class="btn btn-light"  onclick="saveKey()" >保存</button>
+  			</div>
+		  </div>
+		</div>
+	    </div>
+    </div>
+    
+    
+    <script>
+	function saveKey() {
+	    localStorage.removeItem("e2ekey");
+	    let key = document.getElementById("password").value;
+	    localStorage.setItem("e2ekey", key);
+
+	    let output = GokapiE2ESetCipher(key);
+	    if (output instanceof Error) {
+		localStorage.removeItem("e2ekey"); 
+		document.getElementById("password").value = "";
+		displayError(output);
+		return;
+	    }
+	    window.location = './admin';
+
+	}
+	
+	loadWasm(function() {
+	    document.getElementById("enterpwbutton").disabled = false;
+	});
+	
+    </script>
+{{ end }}
+{{ template "pagename" "E2EGeneration"}}
+{{ template "customjs" .}}
+{{template "footer" true}}    
+{{end}}

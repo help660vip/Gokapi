@@ -1,0 +1,19 @@
+html[lang="zh-CN"] body {
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+.nav-masthead, th, .control-label, .input-group-text { white-space: nowrap; }
+.card, .gokapi-dialog { max-width: 100%; }
+.modal-body .input-group > span.input-group-text[id] { min-width: 8em; justify-content: center; }
+.zh-help { color: #dae1e7; font-size: .93rem; line-height: 1.7; }
+.zh-help summary { color: #9bd4ff; cursor: pointer; }
+.zh-help code { color: #ffb5d5; }
+.zh-help p { margin-left: 1rem; }
+@media (max-width: 820px) {
+  .nav-masthead { float: none !important; row-gap: .4rem; }
+  .nav-masthead .nav-link { margin: 0 .45rem !important; }
+  #container.card { width: 100% !important; }
+  .modal-body .input-group > span.input-group-text[id] { min-width: 6em; padding-inline: .25em; font-size: .92rem; }
+  .masthead h1 { margin-top: .75rem; }
+  .card-body .col.text-center:has(.card-title) { flex: 0 0 auto; width: auto; }
+  .card-body .col.text-center .card-title { font-size: 1.25rem; }
+}

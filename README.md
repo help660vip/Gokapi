@@ -1,3 +1,41 @@
+# Gokapi 简体中文版
+
+本分支基于 [Forceu/Gokapi v2.2.4](https://github.com/Forceu/Gokapi/tree/v2.2.4)，使用 Gokapi 原生支持的模板和静态资源目录提供简体中文界面。登录、上传、分享下载、文件收集、用户管理、API 密钥和系统状态页默认显示中文。安装向导、API 参考文档、日志原文和部分后端报错仍为英文。
+
+## 使用 Docker Compose 全新安装
+
+以下命令适用于新目录。已有实例请看下一节，保留原来的数据、配置和加密设置。
+
+```sh
+git clone --branch zh-CN --single-branch https://github.com/help660vip/Gokapi.git
+cd Gokapi
+cp .env.dist .env
+docker compose up -d
+```
+
+在 Docker 所在的电脑上打开 [初始化页面](http://127.0.0.1:53842/setup/start)，完成配置后进入 [管理后台](http://127.0.0.1:53842/admin)。若部署在远程服务器上，可通过 SSH 本地端口转发访问向导。请将初始化页面限制在可信连接内。
+
+## 给现有的 v2.2.4 实例添加中文
+
+将本仓库的 [templates](templates) 和 [custom](custom) 两个目录放到现有 Compose 文件旁边。在原有的 `gokapi` 服务下保留全部原有挂载，并在 `volumes` 列表中追加以下两项。
+
+```yaml
+      - ./templates:/app/templates:ro
+      - ./custom:/app/custom:ro
+```
+
+执行 `docker compose config -q` 检查配置，再执行 `docker compose up -d gokapi`。如果已使用自定义模板或样式，请先备份并合并文件。撤销汉化时只需移除这两项挂载并重新创建容器。**`custom` 目录可公开访问，请勿存放密码、密钥或配置文件。**
+
+本仓库的 Dockerfile 也会将中文界面打包进镜像。直接运行二进制时，工作目录下应同时有 `templates` 和 `custom`。这两个目录与上游版本配套，升级前请核对模板字段及脚本版本。
+
+## 维护翻译
+
+页面文案在 [templates](templates) 中。动态提示的[简体中文词表](localization/zh-CN/messages.json)和[日历本地化脚本](localization/zh-CN/calendar.js)用于生成浏览器脚本。使用 Python 3.10 或更高版本运行 `python localization/zh-CN/build.py --check` 可核对生成结果。修改词表后，去掉 `--check` 重新生成并提交更新的模板与脚本。
+
+汉化版保留上游 AGPL-3.0 许可证。中文模板还修复了下载密码页中提交按钮缺少标识的问题。下方是上游项目的原始介绍。
+
+---
+
 # Gokapi
 
 [![Documentation Status](https://readthedocs.org/projects/gokapi/badge/?version=latest)](https://gokapi.readthedocs.io/en/stable/?badge=stable)

@@ -1,0 +1,53 @@
+{{define "error"}}{{template "header" .}}
+ 
+     <div class="row justify-content-center mt-5">
+  <div class="col-md-6">
+    <div class="card shadow-sm" style="width: {{ .ErrorCardWidth }}rem;">
+      <div class="card-body text-center">
+{{ if eq .ErrorId 0 }}
+        <h2 class="card-title">
+          未找到文件
+        </h2>
+        <br>
+          链接可能已过期，或文件已达到下载次数上限。
+{{ end }}
+
+{{ if eq .ErrorId 1 }}
+        <h2 class="card-title">
+          缺少解密密钥
+        </h2>
+        <br>
+          此文件已加密，但链接中没有密钥。<br>
+          请联系上传者，获取包含 # 后面内容的完整链接。
+{{ end }}
+
+{{ if eq .ErrorId 2 }}
+        <h2 class="card-title">
+          解密密钥无效
+        </h2>
+        <br>
+          此文件已加密，提供的密钥不正确。<br>
+          如果文件使用了端到端加密，请向上传者索取正确的链接。
+{{ end }}
+
+{{ if eq .ErrorId 3 }}
+        <h2 class="card-title">
+          无法上传文件
+        </h2>
+        <br>
+          可能的原因
+          <i><ul class="list-unstyled mt-2">
+            <li>收集链接已过期</li>
+            <li>文件数量已达上限</li>
+            <li>上传链接无效</li>
+          </ul></i>
+{{ end }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{{ template "pagename" "PublicError"}}
+{{ template "customjs" .}}
+{{template "footer"}}    
+{{end}}

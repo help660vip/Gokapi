@@ -1,0 +1,243 @@
+{{ define "uploadreq" }}{{ template "header" . }}
+<div class="row">
+    <div class="col">
+        <div id="container" class="card" style="width: 80%">
+            <div class="card-body">
+		<div class="container">
+		  <div class="row mb-4">
+		    <div class="col">
+		    </div>
+		    <div class="col text-center">
+		      <h3 class="card-title mb-0">文件收集</h3>
+		    </div>
+		    <div class="col text-end">
+		      <button id="button-newfr" title="新建收集任务" aria-label="新建收集任务" class="btn btn-outline-light" onclick="newFileRequest()">
+                    <i class="bi bi-plus-circle-fill"></i>
+                </button>
+		    </div>
+		  </div>
+		</div>
+		
+                <br>
+                <div class="table-responsive">
+                    <table class="table table-dark ">
+                        <thead>
+                            <tr>
+                                <th scope="col">名称</th>
+                                <th scope="col">文件数量</th>
+                                <th scope="col">总大小</th>
+                                <th scope="col">最近上传</th>
+                                <th scope="col">到期时间</th>
+{{ if .ActiveUser.HasPermissionListOtherUploads }}
+            			<th scope="col">用户</th>
+{{ end }}
+                                <th scope="col">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filerequesttable">
+                        
+{{ range .FileRequests }}
+                            <tr id="row-{{ .Id }}" class="no-bottom-border filerequest-item">
+		                    <td><a href="{{ $.ServerUrl }}publicUpload?id={{ .Id }}&key={{ .ApiKey }}" target="_blank">{{ .Name }}</a></td>
+				    {{ template "uRFileCell" . }}
+		                    <td>{{ .GetReadableTotalSize }}</td>
+            			    <td><span id="cell-lastupdate-{{ .Id }}"></span></td>
+				       <script>insertDateWithNegative({{ .LastUpload }}, "cell-lastupdate-{{ .Id }}", "暂无");</script>
+            			    <td><span id="cell-expiry-{{ .Id }}"></span></td>
+				       <script>insertFileRequestExpiry({{ .Expiry }}, "cell-expiry-{{ .Id }}");</script>
+		                    
+{{ if $.ActiveUser.HasPermissionListOtherUploads }}
+		                    <td id="cell-username-{{ .Id }}">{{(index $.UserMap .UserId).Name}}</td>
+{{ end }}
+		                    <td>
+		                    	<div class="btn-group" role="group">
+                                {{ template "uRDownloadbutton" . }}
+                                
+                                
+                                <button id="copy-{{ .Id }}" type="button" data-clipboard-text="{{ $.ServerUrl }}publicUpload?id={{ .Id }}&key={{ .ApiKey }}" class="copyurl btn btn-outline-light btn-sm" onclick="showToast(1000);" title="复制下载链接"><i class="bi bi-copy"></i></button>
+                                
+		                        <button id="edit-{{ .Id }}" type="button" title="编辑收集任务" class="btn btn-outline-light btn-sm" onclick="editFileRequest('{{ .Id }}', '{{ .Name }}', {{ .MaxFiles }}, {{ .MaxSize }}, {{ .Expiry }}, '{{ .Notes }}')">
+		                        	<i class="bi bi-pencil"></i></button>
+                                
+                                
+                                <button id="delete-{{ .Id }}" type="button" class="btn btn-outline-danger btn-sm" onclick="deleteOrShowModal('{{ .Id }}', '{{ .Name }}', {{ .UploadedFiles }})" title="删除"><i class="bi bi-trash3"></i></button>
+                                	</div>
+                                </td>
+                            </tr>
+			      <tr id="filelist-{{ .Id }}">
+			  <td colspan="7" class="p-0">                      
+			<div id="collapse-filelist-{{ .Id }}" class="collapse bg-dark">
+			   <div class="p-2">
+
+				    <ul class="list-group list-group-flush">
+				      {{ range .Files }}
+				      <li class="list-group-itemtext-light d-flex align-items-center border-bottom-0  filelist-item ">
+
+					<div class="flex-grow-1 text-truncate">
+					  <a href="#" class="text-decoration-none text-light" onClick="downloadFileWithPresign('{{ .Id }}');">
+					    {{ .Name }}
+					  </a>
+					</div>
+
+					<div class="small me-3 text-nowrap text-light">
+					  {{ .Size }} · <span id="cell-date-file-{{.Id}}"></span>
+					</div>
+					<script>insertFormattedDate({{ .UploadDate }}, "cell-date-file-{{.Id}}");</script>
+
+					<button class="btn btn-outline-light btn-sm"
+						 onClick="downloadFileWithPresign('{{ .Id }}');"
+						title="下载">
+					  <i class="bi bi-download"></i>
+					</button>
+
+				      </li>
+				      {{ end }}
+				    </ul>
+
+				  </div>
+			</div> </td>
+			</tr>
+{{ end }}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+	<div id="toastnotification" class="toastnotification" data-default="链接已复制到剪贴板">提示</div>
+    </div>
+</div>
+<script src="./custom/admin-zh-a39ad2f8241d.js"></script>
+<script>
+	var userName = "{{.ActiveUser.Name}}";
+	var baseUrl = "{{.ServerUrl}}";
+	var canViewOtherRequests = {{.ActiveUser.HasPermissionListOtherUploads}};
+	var limitMaxSize = {{.FileRequestMaxSize}};
+	var limitMaxFiles = {{.FileRequestMaxFiles}};
+	
+</script>
+
+
+
+{{ template "urequest_modal_confirm" }}
+{{ template "urequest_modal_addedit" }}
+        
+{{ template "pagename" "UploadRequest"}}
+{{ template "customjs" .}}
+
+{{ template "footer" true }}
+{{ end }}
+
+
+
+{{ define "urequest_modal_confirm" }}
+	<div class="modal" tabindex="-1" id="deleteModal">
+	  <div class="modal-dialog gokapi-dialog">
+	    <div class="modal-content gokapi-dialog">
+	      <div class="modal-header">
+		<h5 class="modal-title">删除收集任务</h5>
+	      </div>
+	      <div class="modal-body">
+		<p>确定删除收集任务“<span id="deleteModalBodyName" class="fw-bold"></span>”？<br><br>
+		同时将永久删除 <span id="deleteModalBodyCount" class="fw-bold"></span> 个关联文件，此操作无法撤销。</p>
+		</div>
+	      <div class="modal-footer">
+		<button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">取消</button>
+		<button type="button" id="buttonDelete" class="btn btn-danger">删除</button>
+	      </div>
+	    </div>
+	  </div>
+	</div>
+{{ end }}
+
+{{ define "urequest_modal_addedit" }}
+
+	<div class="modal fade" id="addEditModal" tabindex="-1"  aria-hidden="true">
+	  <div class="modal-dialog  modal-lg gokapi-dialog">
+	    <div class="modal-content gokapi-dialog">
+	      <div class="modal-header">
+		<h1 class="modal-title fs-5" id="m_urequestlabel">标题</h1>
+	      </div>
+	      <div class="modal-body">
+	      
+		<div class="input-group mb-3">
+		  <span class="input-group-text" id="mTitle">标题</span>
+		  <input type="text" id="mFriendlyName" class="form-control" placeholder="收集任务名称" aria-label="收集任务名称" aria-describedby="mTitle">
+		</div>
+
+		<div class="input-group mb-3">
+		  <div class="input-group-text">
+      			<input type="checkbox" id="mc_maxfiles"  aria-label="文件数量上限" title="文件数量上限"  data-toggle-target="mi_maxfiles" onchange="handleEditCheckboxChange(this)">
+   		 </div>
+		  <span class="input-group-text" id="mMaxFiles">文件数量上限</span>
+		  <input type="number" min="1" id="mi_maxfiles" onChange="checkMaxNumber(this)" disabled class="form-control" aria-label="文件数量上限" aria-describedby="mMaxFiles" data-allow-regular-paste>
+		</div>
+
+		<div class="input-group mb-3">
+		  <div class="input-group-text">
+      			<input type="checkbox" id="mc_maxsize"  aria-label="单个文件上限" title="单个文件上限" 
+      			 data-toggle-target="mi_maxsize" onchange="handleEditCheckboxChange(this)">
+   		 </div>
+		  <span class="input-group-text" id="tMaxSize">单个文件上限</span>
+		  <input type="number" min="1" id="mi_maxsize"  onChange="checkMaxNumber(this)" disabled class="form-control" aria-label="单个文件上限" aria-describedby="tMaxSize" data-allow-regular-paste>
+		  <span class="input-group-text">MB</span>
+		</div>
+		
+		<div class="input-group mb-3">
+		  <div class="input-group-text">
+      			<input id="mc_expiry" type="checkbox" aria-label="到期时间" title="到期时间"  data-toggle-target="mi_expiry" data-timestamp="" onchange="handleEditCheckboxChange(this)" >
+   		 </div>
+		  <span class="input-group-text" id="edit_expdate">到期时间</span>
+		  <input type="text" id="mi_expiry" disabled class="form-control" aria-label="到期时间" aria-describedby="edit_expdate"  data-allow-regular-paste>
+		</div>
+		
+		<div class="input-group mb-3">
+		  <span class="input-group-text" id="mdNotes">说明</span>
+		  <input type="text" id="mNotes" class="form-control" placeholder="填写给上传者的说明" aria-label="说明" aria-describedby="mdNotes">
+		</div>
+	      </div>
+	      <input type="hidden" id="freqId" value="" />
+{{ if .EndToEndEncryption }}
+<div class="callout callout-info">
+  收到的文件不会使用端到端加密，将以明文保存在服务器上。
+</div>
+{{ end }}
+	      <div class="modal-footer">
+		<button type="button" class="btn btn-outline-light"  aria-label="取消" data-bs-dismiss="modal">关闭</button>
+		<button type="button" class="btn btn-primary" data-fileid="" id="b_fr_save" onclick="">保存</button>
+	      </div>
+	    </div>
+	  </div>
+	</div>
+
+{{ end }}
+
+
+{{ define "uRDownloadbutton" }}
+	{{ if eq .UploadedFiles 0 }}
+		<button id="download-{{ .Id }}" type="button" class="btn btn-outline-light btn-sm disabled" title="全部下载"><i class="bi bi-download"></i></button>
+	{{ else }}
+		{{ if eq .UploadedFiles 1 }}
+			<button id="download-{{ .Id }}" type="button" class="btn btn-outline-light btn-sm" onclick="downloadFileWithPresign('{{ (index .FileIdList 0) }}');" title="全部下载"><i class="bi bi-download"></i></button>
+		{{ else }}
+			<button id="download-{{ .Id }}" type="button" class="btn btn-outline-light btn-sm" onclick="downloadFilesZipWithPresign('{{ .GetFilesAsString }}', '{{ .Name }}');" title="全部下载"><i class="bi bi-download"></i></button>
+	{{ end }}
+	{{ end }}
+{{ end }}
+
+
+{{ define "uRFileCell" }}
+	<td>
+	<span title="已上传文件">{{ .UploadedFiles }}</span>{{ if ne .ReservedUploads 0 }}<span title="正在上传">+{{.ReservedUploads}}</span>{{end}}{{ if ne .MaxFiles 0 }} / <span title="文件数量上限">{{ .MaxFiles }}</span>{{end}}
+	{{ if gt .UploadedFiles 0 }}
+	 <button
+		  class="btn btn-sm btn-link text-light p-0 collapse-toggle"
+		  data-bs-toggle="collapse"
+		  data-bs-target="#collapse-filelist-{{ .Id }}"
+		  aria-expanded="false"
+		  title = "展开或收起"
+		  aria-controls="collapse-filelist-{{ .Id }}">
+		  <i class="bi bi-chevron-down"></i>
+		</button>
+	{{end}}
+	</td> 
+{{ end }}
